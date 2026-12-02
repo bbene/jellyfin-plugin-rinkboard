@@ -16,6 +16,20 @@ CHANGELOG=${CHANGELOG:-"Rink Board $VERSION"}
 STAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 ZIP=rink-board_$VERSION.zip
 
+# The web player (the Rink Board app built for browsers), when this is the repository with the app in it.
+# Only what a browser loads goes in: CanvasKit's JavaScript build, not the WebAssembly renderers or symbols.
+PLAYER=Jellyfin.Plugin.RinkBoard/Player
+rm -rf "$PLAYER" && mkdir -p "$PLAYER"
+if [ -d ../app ]; then
+  (cd ../app && flutter build web --release --no-web-resources-cdn --base-href /RinkBoard/play/ >/dev/null)
+  (cd ../app/build/web && find . -type f \
+      ! -name '*.symbols' ! -name '.last_build_id' ! -path './canvaskit/skwasm*' ! -path './canvaskit/wimp*' ! -path './canvaskit/webparagraph*' \
+      -print0 | xargs -0 -I{} rsync -R {} "$OLDPWD/$PLAYER/")
+  echo "Web player: $(du -sh "$PLAYER" | cut -f1)"
+else
+  echo "No ../app: building without the web player."
+fi
+
 dotnet publish Jellyfin.Plugin.RinkBoard -c Release -o build/publish --nologo -v quiet
 rm -rf build/zip dist/"$ZIP" && mkdir -p build/zip dist
 cp build/publish/Jellyfin.Plugin.RinkBoard.dll build/zip/

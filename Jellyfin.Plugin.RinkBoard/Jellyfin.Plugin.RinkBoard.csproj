@@ -5,7 +5,7 @@
     <RootNamespace>Jellyfin.Plugin.RinkBoard</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>2.9.0.0</Version>
+    <Version>2.10.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +22,8 @@
     <EmbeddedResource Include="Configuration\configPage.html" />
     <!-- The board editor; the Rink Board app bundles a copy of this same file. -->
     <EmbeddedResource Include="Web\index.html" LogicalName="Jellyfin.Plugin.RinkBoard.Web.index.html" />
+    <!-- The web player: the Rink Board app's web build, copied here by package.sh (not kept in git). -->
+    <EmbeddedResource Include="Player\**\*" LogicalName="Jellyfin.Plugin.RinkBoard.Player/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

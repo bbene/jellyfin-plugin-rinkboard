@@ -14,6 +14,7 @@ using Jellyfin.Plugin.RinkBoard.App;
 using Jellyfin.Plugin.RinkBoard.Audio;
 using Jellyfin.Plugin.RinkBoard.Board;
 using Jellyfin.Plugin.RinkBoard.Logs;
+using Jellyfin.Plugin.RinkBoard.Web;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
@@ -149,6 +150,38 @@ public partial class RinkBoardController : ControllerBase
         return Content(html, "text/html; charset=utf-8");
     }
 
+    /// <summary>
+    /// The board player for web browsers (the Rink Board app built for the web). It signs in to Jellyfin
+    /// itself, like the tablets.
+    /// </summary>
+    [HttpGet("play")]
+    [HttpGet("play/{**path}")]
+    [AllowAnonymous]
+    public ActionResult Player([FromRoute] string? path)
+    {
+        // The player loads its files relative to ".../RinkBoard/play/".
+        if (string.IsNullOrEmpty(path) && !Request.Path.Value!.EndsWith('/'))
+        {
+            return Redirect($"{Request.PathBase}{Request.Path}/{Request.QueryString}");
+        }
+
+        if (!WebPlayer.Included)
+        {
+            return Content("This build of the Rink Board plugin doesn't include the web player.", "text/plain");
+        }
+
+        // Always checked with the server, so a plugin update reaches open browsers on their next load.
+        Response.Headers.CacheControl = "no-cache";
+        Response.Headers.ETag = WebPlayer.ETag;
+        if (Request.Headers.IfNoneMatch == WebPlayer.ETag)
+        {
+            return StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        var file = WebPlayer.Get(path ?? string.Empty, $"{Request.PathBase}/RinkBoard/play/");
+        return file is { } f ? File(f.Bytes, f.ContentType) : NotFound();
+    }
+
     [HttpGet("api/health")]
     [AllowAnonymous]
     public ActionResult Health() => Ok(new { ok = true, host = "jellyfin" });
@@ -159,7 +192,7 @@ public partial class RinkBoardController : ControllerBase
     public ActionResult Info()
     {
         var problem = UploadFolderProblem();
-        return Ok(new { mode = "jellyfin", upload = problem is null, uploadProblem = problem, uploadFolder = UploadFolder, transfer = true, jellyfin = true, analysis = true, appUpdates = true, deviceLogs = true });
+        return Ok(new { mode = "jellyfin", upload = problem is null, uploadProblem = problem, uploadFolder = UploadFolder, transfer = true, jellyfin = true, analysis = true, appUpdates = true, deviceLogs = true, webPlayer = WebPlayer.Included });
     }
 
     [HttpGet("api/board")]
@@ -262,11 +295,19 @@ public partial class RinkBoardController : ControllerBase
         return PhysicalFile(path, mime, enableRangeProcessing: true);
     }
 
-    /// <summary>Where the song's sound starts and ends and where its hook is.</summary>
+    /// <summary>
+    /// Where the song's sound starts and ends and where its hook is. Like the songs themselves, users who
+    /// aren't administrators (the web player signed in as a tablet user) only get songs on the board.
+    /// </summary>
     [HttpGet("api/analysis/{itemId}")]
-    [Authorize(Policy = Policies.RequiresElevation)]
+    [Authorize]
     public async Task<ActionResult> GetAnalysis([FromRoute] string itemId, CancellationToken ct)
     {
+        if (!User.IsInRole(AdministratorRole) && !await _board.UsesItemAsync(itemId).ConfigureAwait(false))
+        {
+            return Forbid();
+        }
+
         var path = AudioPath(itemId);
         if (path is null)
         {
