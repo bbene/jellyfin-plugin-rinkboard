@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "2.11.0.0",
+        "changelog": "Web player works offline: it saves the board's songs (smaller copies made by the plugin, about half the size) and its own page in the browser. iPhone home-screen fixes: no white band over the tabs, Rink Board icon, landscape allowed.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/bbene/jellyfin-plugin-rinkboard/releases/download/v2.11.0.0/rink-board_2.11.0.0.zip",
+        "checksum": "87f6fb0b2f88963c6840ef12f3777e10",
+        "timestamp": "2026-12-02T15:22:38Z"
+      },
+      {
         "version": "2.10.0.0",
         "changelog": "Web player: run the board in any browser at <your Jellyfin>/RinkBoard/play/ (signs in like the tablets). Song analysis is available to signed-in users for songs on the board.",
         "targetAbi": "12.0.0.0",

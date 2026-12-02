@@ -61,6 +61,7 @@ public partial class RinkBoardController : ControllerBase
     private readonly TrackAnalyzer _analyzer;
     private readonly AppReleases _app;
     private readonly DeviceLogs _logs;
+    private readonly WebCopies _webCopies;
     private readonly ILibraryManager _library;
     private readonly IMediaEncoder _encoder;
     private readonly ILogger<RinkBoardController> _logger;
@@ -70,6 +71,7 @@ public partial class RinkBoardController : ControllerBase
         TrackAnalyzer analyzer,
         AppReleases app,
         DeviceLogs logs,
+        WebCopies webCopies,
         ILibraryManager library,
         IMediaEncoder encoder,
         ILogger<RinkBoardController> logger)
@@ -78,6 +80,7 @@ public partial class RinkBoardController : ControllerBase
         _analyzer = analyzer;
         _app = app;
         _logs = logs;
+        _webCopies = webCopies;
         _library = library;
         _encoder = encoder;
         _logger = logger;
@@ -293,6 +296,30 @@ public partial class RinkBoardController : ControllerBase
 
         var mime = MimeByExtension.GetValueOrDefault(Path.GetExtension(path), "application/octet-stream");
         return PhysicalFile(path, mime, enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// A smaller copy of the song for the web player to save in a browser (see <see cref="WebCopies"/>),
+    /// made on the first request. Same access as the song itself.
+    /// </summary>
+    [HttpGet("api/audio/{itemId}/web")]
+    [Authorize]
+    public async Task<ActionResult> GetWebAudio([FromRoute] string itemId)
+    {
+        if (!User.IsInRole(AdministratorRole) && !await _board.UsesItemAsync(itemId).ConfigureAwait(false))
+        {
+            return Forbid();
+        }
+
+        var path = AudioPath(itemId);
+        if (path is null)
+        {
+            return NotFound(new { error = "not found" });
+        }
+
+        var file = await _webCopies.GetAsync(itemId, path, _encoder.EncoderPath).ConfigureAwait(false);
+        var mime = file == path ? MimeByExtension.GetValueOrDefault(Path.GetExtension(path), "application/octet-stream") : "audio/mp4";
+        return PhysicalFile(file, mime, enableRangeProcessing: true);
     }
 
     /// <summary>

@@ -23,7 +23,7 @@ rm -rf "$PLAYER" && mkdir -p "$PLAYER"
 if [ -d ../app ]; then
   (cd ../app && flutter build web --release --no-web-resources-cdn --base-href /RinkBoard/play/ >/dev/null)
   (cd ../app/build/web && find . -type f \
-      ! -name '*.symbols' ! -name '.last_build_id' ! -path './canvaskit/skwasm*' ! -path './canvaskit/wimp*' ! -path './canvaskit/webparagraph*' \
+      ! -name '*.symbols' ! -name '.last_build_id' ! -name 'flutter_service_worker.js' ! -path './canvaskit/skwasm*' ! -path './canvaskit/wimp*' ! -path './canvaskit/webparagraph*' \
       -print0 | xargs -0 -I{} rsync -R {} "$OLDPWD/$PLAYER/")
   echo "Web player: $(du -sh "$PLAYER" | cut -f1)"
 else

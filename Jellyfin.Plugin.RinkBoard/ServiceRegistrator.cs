@@ -19,6 +19,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton(sp => new TrackAnalyzer(DataFolder(sp)));
         serviceCollection.AddSingleton(sp => new AppReleases(DataFolder(sp)));
         serviceCollection.AddSingleton(sp => new DeviceLogs(DataFolder(sp)));
+        serviceCollection.AddSingleton(sp => new WebCopies(DataFolder(sp)));
     }
 
     // Plugin.Instance isn't created yet when services are registered, so resolve the folder lazily.
